@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Comparing</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body { padding: 20px; background: #f8f9fa; }
+    .card-img { height:110px; object-fit:cover; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>Compare Selected Shops</h3>
+      <div>
+        <a href="index.html" class="btn btn-outline-secondary">Back to Map</a>
+        <button id="clearCompare" class="btn btn-danger ms-2">Clear All</button>
+      </div>
+    </div>
+
+    <div id="compareGrid" class="row gy-3"></div>
+
+    <div class="mt-4">
+      <small class="text-muted"></small>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000/shops';
+    const compareGrid = document.getElementById('compareGrid');
+
+    async function loadCompare() {
+      const favIds = JSON.parse(localStorage.getItem('kc_favs') || '[]');
+      if (!favIds.length) {
+        compareGrid.innerHTML = '<div class="alert alert-info">No favorites saved. Add shops from the map.</div>';
+        return;
+      }
+
+      const resp = await fetch(API);
+      const shops = await resp.json();
+      const selected = shops.filter(s => favIds.includes(s.id));
+
+      compareGrid.innerHTML = '';
+      selected.forEach(s => {
+        const col = document.createElement('div');
+        col.className = 'col-md-4';
+        col.innerHTML = `
+          <div class="card h-100">
+            <div class="card-body">
+              <h5 class="card-title">${s.name}</h5>
+              <p class="card-text"><strong>Type:</strong> ${s.type}<br>
+                <strong>Services:</strong> ${s.services.join(', ')}<br>
+                <strong>Price:</strong> ${s.priceRange}<br>
+                <strong>Rating:</strong> ⭐ ${s.rating}<br>
+                <strong>Discount:</strong> ${s.discount || '—'}<br>
+                <strong>Contact:</strong> ${s.contacts}
+              </p>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+              <button class="btn btn-sm btn-outline-danger" onclick="removeOne(${s.id})">Remove</button>
+              <button class="btn btn-sm btn-primary" onclick="zoomTo(${s.coords.lat}, ${s.coords.lng})">View on Map</button>
+            </div>
+          </div>
+        `;
+        compareGrid.appendChild(col);
+      });
+    }
+
+  function removeOne(id) {
+  let favs = JSON.parse(localStorage.getItem('kc_favs') || '[]');
+  favs = favs.map(String).filter(x => x !== String(id));
+  localStorage.setItem('kc_favs', JSON.stringify(favs));
+  loadCompare();
+}
+
+
+    document.getElementById('clearCompare').addEventListener('click', () => {
+      if (!confirm('Clear all favorites?')) return;
+      localStorage.removeItem('kc_favs');
+      loadCompare();
+    });
+
+    function zoomTo(lat, lng) {
+      const url = `index.html?lat=${lat}&lng=${lng}&z=18`;
+      window.open(url, '_blank');
+    }
+
+    loadCompare();
+  </script>
+</body>
+</html>
